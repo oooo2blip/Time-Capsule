@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366f1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#8b5cf6;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <circle cx="128" cy="128" r="100" fill="url(#grad)" />
+  
+  <circle cx="128" cy="128" r="70" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="66" />
+  
+  <circle cx="128" cy="128" r="50" fill="white" fill-opacity="0.2" />
+  
+  <path d="M128 88 V128 L156 156" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  
+  <circle cx="128" cy="128" r="6" fill="white" />
+  
+  <circle cx="128" cy="58" r="8" fill="white" />
+  <circle cx="198" cy="128" r="8" fill="white" />
+  <circle cx="128" cy="198" r="8" fill="white" />
+  <circle cx="58" cy="128" r="8" fill="white" />
+</svg>
