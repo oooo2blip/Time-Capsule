@@ -65,12 +65,11 @@
           
           <div class="form-group">
             <label class="form-label">写一封信给未来的自己</label>
-            <el-input
+            <RichTextEditor
               v-model="form.content"
-              type="textarea"
-              :rows="12"
               placeholder="在这里写下你想对未来说的话..."
-              class="form-input form-textarea"
+              :show-toolbar="true"
+              :allow-undo="true"
             />
           </div>
         </div>
@@ -162,6 +161,7 @@ import type { MoodTag, Media } from '@/types'
 import { getMediaType, formatFileSize } from '@/utils/media'
 import dayjs from 'dayjs'
 import SealingAnimation from '@/components/SealingAnimation.vue'
+import RichTextEditor from '@/components/RichTextEditor.vue'
 
 const router = useRouter()
 const route = useRoute()
