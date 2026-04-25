@@ -75,40 +75,64 @@
         </div>
         
         <div class="locked-overlay" v-else>
-          <div class="lock-icon-container">
-            <el-icon :size="80" color="var(--primary-color)"><Lock /></el-icon>
-            <div class="lock-ring"></div>
-          </div>
+          <template v-if="canUnbox">
+            <div class="unlock-ready">
+              <div class="gift-icon-container">
+                <el-icon :size="80" color="#10b981"><Open /></el-icon>
+                <div class="gift-glow"></div>
+              </div>
+              
+              <h2 class="unlock-title">时间已到！</h2>
+              <p class="unlock-desc">你的时空胶囊已准备好开启</p>
+              
+              <el-button 
+                type="primary" 
+                size="large"
+                class="unlock-btn"
+                @click="startUnboxing"
+              >
+                <el-icon><Open /></el-icon>
+                开启礼盒
+              </el-button>
+            </div>
+          </template>
           
-          <h2 class="locked-title">时间锁已激活</h2>
-          <p class="locked-desc">这颗胶囊被时间锁保护，需要等到开启时间才能查看内容</p>
-          
-          <div class="countdown-display">
-            <div class="countdown-label">距离开启还有</div>
-            <div class="countdown-timer">
-              <div class="countdown-item">
-                <span class="countdown-value">{{ countdown.days }}</span>
-                <span class="countdown-unit">天</span>
-              </div>
-              <div class="countdown-item">
-                <span class="countdown-value">{{ String(countdown.hours).padStart(2, '0') }}</span>
-                <span class="countdown-unit">时</span>
-              </div>
-              <div class="countdown-item">
-                <span class="countdown-value">{{ String(countdown.minutes).padStart(2, '0') }}</span>
-                <span class="countdown-unit">分</span>
-              </div>
-              <div class="countdown-item">
-                <span class="countdown-value">{{ String(countdown.seconds).padStart(2, '0') }}</span>
-                <span class="countdown-unit">秒</span>
+          <template v-else>
+            <div class="lock-icon-container">
+              <el-icon :size="80" color="var(--primary-color)"><Lock /></el-icon>
+              <div class="lock-ring"></div>
+            </div>
+            
+            <h2 class="locked-title">时间锁已激活</h2>
+            <p class="locked-desc">这颗胶囊被时间锁保护，需要等到开启时间才能查看内容</p>
+            
+            <div class="countdown-display">
+              <div class="countdown-label">距离开启还有</div>
+              <div class="countdown-timer">
+                <div class="countdown-item">
+                  <span class="countdown-value">{{ countdown.days }}</span>
+                  <span class="countdown-unit">天</span>
+                </div>
+                <div class="countdown-item">
+                  <span class="countdown-value">{{ String(countdown.hours).padStart(2, '0') }}</span>
+                  <span class="countdown-unit">时</span>
+                </div>
+                <div class="countdown-item">
+                  <span class="countdown-value">{{ String(countdown.minutes).padStart(2, '0') }}</span>
+                  <span class="countdown-unit">分</span>
+                </div>
+                <div class="countdown-item">
+                  <span class="countdown-value">{{ String(countdown.seconds).padStart(2, '0') }}</span>
+                  <span class="countdown-unit">秒</span>
+                </div>
               </div>
             </div>
-          </div>
-          
-          <div class="frosted-hint">
-            <el-icon :size="18" color="var(--text-muted)"><InfoFilled /></el-icon>
-            <span>内容已使用 AES-256 加密保护</span>
-          </div>
+            
+            <div class="frosted-hint">
+              <el-icon :size="18" color="var(--text-muted)"><InfoFilled /></el-icon>
+              <span>内容已使用 AES-256 加密保护</span>
+            </div>
+          </template>
         </div>
       </div>
     </div>
@@ -116,6 +140,12 @@
     <div class="page-content loading-content" v-else>
       <el-empty description="加载中..." />
     </div>
+    
+    <UnboxingAnimation
+      v-model:visible="showUnboxingAnimation"
+      :capsule-title="capsule?.title || ''"
+      @complete="onUnboxingComplete"
+    />
   </div>
 </template>
 
@@ -139,13 +169,15 @@ import {
   Promotion,
   WarningFilled,
   Star,
-  MilkTea
+  MilkTea,
+  Open
 } from '@element-plus/icons-vue'
 import { useCapsulesStore } from '@/stores/capsules'
 import type { Capsule, Media, MoodTag, Countdown } from '@/types'
 import { calculateCountdown } from '@/utils/countdown'
 import { getMediaType, formatFileSize } from '@/utils/media'
 import dayjs from 'dayjs'
+import UnboxingAnimation from '@/components/UnboxingAnimation.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -154,6 +186,7 @@ const capsulesStore = useCapsulesStore()
 const capsule = ref<Capsule | null>(null)
 const mediaList = ref<Media[]>([])
 const countdown = ref<Countdown>({ days: 0, hours: 0, minutes: 0, seconds: 0 })
+const showUnboxingAnimation = ref(false)
 let countdownInterval: number | null = null
 
 const statusText = computed(() => {
@@ -192,9 +225,14 @@ const moodIcon = computed(() => {
   return map[capsule.value.mood]
 })
 
+const canUnbox = computed(() => {
+  if (!capsule.value) return false
+  return capsule.value.status === 'sealed' && dayjs().isAfter(dayjs(capsule.value.unlockTime))
+})
+
 const isLocked = computed(() => {
   if (!capsule.value) return false
-  return capsule.value.status === 'sealed' && dayjs().isBefore(dayjs(capsule.value.unlockTime))
+  return capsule.value.status === 'sealed'
 })
 
 const goBack = () => {
@@ -256,6 +294,36 @@ const handleArchive = async () => {
     router.push('/capsules')
   } catch {
     // 用户取消
+  }
+}
+
+const startUnboxing = () => {
+  showUnboxingAnimation.value = true
+}
+
+const onUnboxingComplete = async () => {
+  if (!capsule.value) return
+  
+  try {
+    await capsulesStore.unlockCapsule(capsule.value.id)
+    
+    const result = await capsulesStore.fetchCapsule(capsule.value.id)
+    if (result) {
+      capsule.value = result
+    }
+    
+    ElMessage.success({
+      message: '胶囊已解锁！',
+      duration: 3000
+    })
+    
+    window.electronAPI.showNotification(
+      '胶囊已解锁',
+      `「${capsule.value.title}」已成功解锁`
+    )
+  } catch (error) {
+    ElMessage.error('解锁失败，请重试')
+    console.error(error)
   }
 }
 
@@ -548,5 +616,60 @@ onUnmounted(() => {
   border-radius: var(--radius-sm);
   font-size: 13px;
   color: var(--text-muted);
+}
+
+.unlock-ready {
+  text-align: center;
+}
+
+.gift-icon-container {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 24px;
+}
+
+.gift-glow {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.3) 0%, transparent 70%);
+  animation: gift-pulse 2s infinite;
+  border-radius: 50%;
+}
+
+@keyframes gift-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+  50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+}
+
+.unlock-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #10b981;
+  margin-bottom: 8px;
+}
+
+.unlock-desc {
+  font-size: 16px;
+  color: var(--text-secondary);
+  margin-bottom: 32px;
+}
+
+.unlock-btn {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border: none;
+  padding: 16px 48px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4);
+  }
 }
 </style>
